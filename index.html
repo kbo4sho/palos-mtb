@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Palos MTB · Morning Check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e1008;
+    --bg2: #161a0d;
+    --bg3: #1d2213;
+    --accent: #b5d45a;
+    --accent2: #7faa1e;
+    --accent-dim: #4a6610;
+    --text: #e8ecda;
+    --text2: #9aaa78;
+    --text3: #5a6645;
+    --warn: #e8b84b;
+    --danger: #e06b5a;
+    --good: #6dbe87;
+    --border: rgba(181,212,90,0.13);
+    --border2: rgba(181,212,90,0.22);
+    --mono: 'DM Mono', monospace;
+    --serif: 'Fraunces', serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.6;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 4rem;
+  }
+
+  /* ---- HEADER ---- */
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 2.5rem;
+    border-bottom: 0.5px solid var(--border);
+    padding-bottom: 1.25rem;
+  }
+
+  .site-title {
+    font-family: var(--serif);
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--accent);
+    line-height: 1.1;
+  }
+
+  .site-sub {
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 0.08em;
+    margin-top: 4px;
+  }
+
+  .live-time {
+    text-align: right;
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 0.05em;
+  }
+
+  #clock {
+    font-size: 20px;
+    color: var(--text2);
+    font-weight: 500;
+    display: block;
+    margin-top: 2px;
+  }
+
+  /* ---- RIDE VERDICT ---- */
+  .verdict-card {
+    background: var(--bg2);
+    border: 0.5px solid var(--border2);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .verdict-score {
+    flex-shrink: 0;
+    width: 80px;
+    height: 80px;
+    position: relative;
+  }
+
+  .verdict-score svg { width: 80px; height: 80px; }
+
+  .score-num {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 600;
+  }
+
+  .verdict-text {}
+  .verdict-label { font-size: 10px; color: var(--text3); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 5px; }
+  .verdict-heading { font-family: var(--serif); font-size: 20px; font-weight: 300; color: var(--text); margin-bottom: 5px; }
+  .verdict-note { font-size: 12px; color: var(--text2); line-height: 1.6; }
+
+  /* ---- SECTION LABEL ---- */
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 0.75rem;
+    margin-top: 1.75rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 0.5px;
+    background: var(--border);
+  }
+
+  /* ---- WEATHER ROW ---- */
+  .weather-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    animation: fadeUp 0.5s 0.1s ease both;
+  }
+
+  .w-day {
+    background: var(--bg2);
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 6px;
+    text-align: center;
+    cursor: default;
+    transition: border-color 0.2s;
+  }
+
+  .w-day:hover { border-color: var(--border2); }
+
+  .w-day.today {
+    border-color: var(--accent-dim);
+    background: var(--bg3);
+  }
+
+  .w-day-name { font-size: 10px; color: var(--text3); letter-spacing: 0.07em; margin-bottom: 6px; }
+  .w-day.today .w-day-name { color: var(--accent2); }
+  .w-icon { font-size: 22px; margin-bottom: 5px; line-height: 1; }
+  .w-temp { font-size: 15px; font-weight: 500; color: var(--text); }
+  .w-rain { font-size: 10px; margin-top: 4px; }
+  .w-rain.lo { color: var(--good); }
+  .w-rain.med { color: var(--warn); }
+  .w-rain.hi { color: var(--danger); }
+
+  /* ---- CONDITION PILL ---- */
+  .condition-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 5px 12px;
+    border-radius: 20px;
+  }
+  .pill-warn { background: rgba(232,184,75,0.12); color: var(--warn); border: 0.5px solid rgba(232,184,75,0.3); }
+  .pill-good { background: rgba(109,190,135,0.12); color: var(--good); border: 0.5px solid rgba(109,190,135,0.3); }
+  .pill-note { font-size: 11px; color: var(--text3); }
+
+  /* ---- TRAIL CARDS ---- */
+  .trail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    animation: fadeUp 0.5s 0.2s ease both;
+  }
+
+  @media (max-width: 500px) { .trail-grid { grid-template-columns: 1fr; } .weather-row { grid-template-columns: repeat(3,1fr); } }
+
+  .trail-card {
+    background: var(--bg2);
+    border: 0.5px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    transition: border-color 0.2s, background 0.2s;
+  }
+
+  .trail-card:hover { border-color: var(--border2); background: var(--bg3); }
+
+  .trail-card.star {
+    border-color: rgba(181,212,90,0.35);
+    background: linear-gradient(135deg, var(--bg3) 0%, rgba(181,212,90,0.04) 100%);
+  }
+
+  .tc-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
+  .tc-name { font-family: var(--serif); font-size: 15px; font-weight: 600; color: var(--text); }
+  .tc-name.star { color: var(--accent); }
+  .tc-badge { font-size: 9px; background: rgba(181,212,90,0.12); color: var(--accent2); border: 0.5px solid rgba(181,212,90,0.25); border-radius: 3px; padding: 2px 6px; letter-spacing: 0.06em; white-space: nowrap; }
+  .tc-dist { font-size: 11px; color: var(--text3); margin-bottom: 8px; }
+  .tc-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
+  .tag { font-size: 9px; font-weight: 500; padding: 2px 7px; border-radius: 3px; letter-spacing: 0.04em; }
+  .tag-g { background: rgba(109,190,135,0.15); color: #6dbe87; }
+  .tag-b { background: rgba(90,148,212,0.15); color: #79b4e8; }
+  .tag-bk { background: rgba(180,180,180,0.1); color: #aaa; }
+  .tag-y { background: rgba(232,184,75,0.15); color: var(--warn); }
+  .tc-detail { font-size: 11px; color: var(--text2); line-height: 1.65; }
+
+  /* ---- LINKS ---- */
+  .links-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 6px;
+    animation: fadeUp 0.5s 0.3s ease both;
+  }
+
+  .ext-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    background: var(--bg2);
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--text2);
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+  }
+
+  .ext-link:hover { border-color: var(--accent-dim); color: var(--accent); background: var(--bg3); }
+
+  .ext-link .licon { font-size: 15px; line-height: 1; flex-shrink: 0; }
+
+  /* ---- TIPS ---- */
+  .tips-box {
+    background: var(--bg2);
+    border-left: 2px solid var(--accent-dim);
+    border-radius: 0 8px 8px 0;
+    padding: 12px 16px;
+    animation: fadeUp 0.5s 0.4s ease both;
+  }
+
+  .tips-box p { font-size: 12px; color: var(--text2); line-height: 1.8; }
+  .tips-box strong { color: var(--accent); font-weight: 500; }
+
+  /* ---- TRAILBOT BANNER ---- */
+  .trailbot {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--bg3);
+    border: 0.5px solid var(--border2);
+    border-radius: 10px;
+    padding: 14px 16px;
+    text-decoration: none;
+    transition: border-color 0.2s;
+    animation: fadeUp 0.5s 0.45s ease both;
+  }
+  .trailbot:hover { border-color: var(--accent-dim); }
+  .tb-icon-wrap { width: 40px; height: 40px; background: var(--bg2); border: 0.5px solid var(--border); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .tb-body strong { font-size: 13px; color: var(--accent); font-family: var(--serif); display: block; margin-bottom: 2px; }
+  .tb-body p { font-size: 11px; color: var(--text2); line-height: 1.55; }
+
+  /* ---- FOOTER ---- */
+  .footer {
+    margin-top: 2.5rem;
+    padding-top: 1rem;
+    border-top: 0.5px solid var(--border);
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 0.06em;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  /* ---- ANIMATION ---- */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .top-bar { animation: fadeUp 0.4s ease both; }
+  .verdict-card { animation: fadeUp 0.4s 0.05s ease both; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="top-bar">
+    <div>
+      <div class="site-title">Palos MTB</div>
+      <div class="site-sub">ORLAND PARK · MORNING RIDE CHECK · CAMB<span style="font-style:italic">r</span></div>
+    </div>
+    <div class="live-time">
+      <span id="dateline">Loading...</span>
+      <span id="clock">--:--</span>
+    </div>
+  </div>
+
+  <!-- Ride Score / Verdict -->
+  <div class="verdict-card" id="verdict-card">
+    <div class="verdict-score">
+      <svg viewBox="0 0 80 80">
+        <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(181,212,90,0.1)" stroke-width="8"/>
+        <circle id="score-ring" cx="40" cy="40" r="32" fill="none" stroke="#b5d45a" stroke-width="8"
+          stroke-dasharray="201" stroke-dashoffset="201" stroke-linecap="round"
+          transform="rotate(-90 40 40)" style="transition: stroke-dashoffset 1s ease, stroke 1s ease;"/>
+      </svg>
+      <div class="score-num" id="score-num" style="color:#b5d45a">—</div>
+    </div>
+    <div class="verdict-text">
+      <div class="verdict-label">Today's ride score</div>
+      <div class="verdict-heading" id="verdict-heading">Checking weather...</div>
+      <div class="verdict-note" id="verdict-note">Loading trail and weather conditions.</div>
+    </div>
+  </div>
+
+  <!-- Sun Times -->
+  <div class="section-label">today's sun · Orland Park</div>
+  <div style="display:flex;gap:8px;margin-bottom:1.25rem;animation:fadeUp 0.5s 0.08s ease both;">
+    <div style="flex:1;background:var(--bg2);border:0.5px solid var(--border);border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:12px;">
+      <span style="font-size:22px;line-height:1;">🌅</span>
+      <div>
+        <div style="font-size:10px;color:var(--text3);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:3px;">Sunrise</div>
+        <div style="font-size:18px;font-family:var(--serif);color:var(--accent);" id="sunrise-time">—</div>
+      </div>
+    </div>
+    <div style="flex:1;background:var(--bg2);border:0.5px solid var(--border);border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:12px;">
+      <span style="font-size:22px;line-height:1;">🌇</span>
+      <div>
+        <div style="font-size:10px;color:var(--text3);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:3px;">Sunset</div>
+        <div style="font-size:18px;font-family:var(--serif);color:var(--text2);" id="sunset-time">—</div>
+      </div>
+    </div>
+    <div style="flex:1;background:var(--bg2);border:0.5px solid var(--border);border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:12px;">
+      <span style="font-size:22px;line-height:1;">⏱</span>
+      <div>
+        <div style="font-size:10px;color:var(--text3);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:3px;">Daylight</div>
+        <div style="font-size:18px;font-family:var(--serif);color:var(--text);" id="daylight-hrs">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5-day Weather -->
+  <div class="section-label">5-day forecast · Orland Park, IL</div>
+  <div class="weather-row" id="weather-row">
+    <!-- filled by JS -->
+  </div>
+  <div class="condition-row">
+    <span class="pill pill-warn" id="condition-pill">⚠ Verify before riding</span>
+    <span class="pill-note">If your tire leaves an imprint, turn around.</span>
+  </div>
+
+  <!-- CAMBr Trail Systems -->
+  <div class="section-label">CAMBr trails near you</div>
+  <div class="trail-grid">
+    <div class="trail-card star">
+      <div class="tc-header">
+        <div class="tc-name star">Palos Forest Preserves</div>
+        <span class="tc-badge">CLOSEST</span>
+      </div>
+      <div class="tc-dist">~5–10 min from Orland Park</div>
+      <div class="tc-tags">
+        <span class="tag tag-g">Green</span>
+        <span class="tag tag-b">Blue</span>
+        <span class="tag tag-bk">Black</span>
+      </div>
+      <div class="tc-detail">~25 mi singletrack XC + gravel, two-way trails with moderate elevation. Main lot at 9500 Willow Springs Rd. Also ~4 mi technical black diamond near Saganashkee Slough (107th St).</div>
+    </div>
+    <div class="trail-card">
+      <div class="tc-header">
+        <div class="tc-name">Paul Douglas FP</div>
+      </div>
+      <div class="tc-dist">~35 min · Hoffman Estates</div>
+      <div class="tc-tags">
+        <span class="tag tag-g">Green (purple)</span>
+        <span class="tag tag-y">Harder (yellow)</span>
+      </div>
+      <div class="tc-detail">~20 mi XC singletrack. Directional trails alternate by day of week — purple west, yellow east of parking.</div>
+    </div>
+    <div class="trail-card">
+      <div class="tc-header">
+        <div class="tc-name">Raceway Woods</div>
+      </div>
+      <div class="tc-dist">~45 min · Carpentersville</div>
+      <div class="tc-tags">
+        <span class="tag tag-b">Blue</span>
+      </div>
+      <div class="tc-detail">~6 mi intermediate XC singletrack with significant elevation. Two-way. Access via Silo lot or Huntley Rd lot.</div>
+    </div>
+    <div class="trail-card">
+      <div class="tc-header">
+        <div class="tc-name">Saw Wee Kee</div>
+      </div>
+      <div class="tc-dist">~50 min · Yorkville</div>
+      <div class="tc-tags">
+        <span class="tag tag-g">Green</span>
+        <span class="tag tag-b">Blue</span>
+        <span class="tag tag-bk">Black</span>
+      </div>
+      <div class="tc-detail">~7 mi twisty undulating singletrack. Stay on marked trails — avoid campground, firing range, and residential lots.</div>
+    </div>
+  </div>
+
+  <!-- Quick Links -->
+  <div class="section-label">useful links</div>
+  <div class="links-grid">
+    <a class="ext-link" href="https://trailbot.com/trails/cambr/" target="_blank">
+      <span class="licon">📍</span> Live conditions · Trailbot
+    </a>
+    <a class="ext-link" href="https://cambr.org/palos-forest-preserves/" target="_blank">
+      <span class="licon">🌲</span> Palos trails · CAMBr
+    </a>
+    <a class="ext-link" href="https://cambr.org/" target="_blank">
+      <span class="licon">🚵</span> CAMBr home
+    </a>
+    <a class="ext-link" href="https://cambr.org/calendar/" target="_blank">
+      <span class="licon">📅</span> Rides &amp; events
+    </a>
+    <a class="ext-link" href="https://www.trailforks.com/region/orland-park/" target="_blank">
+      <span class="licon">🗺</span> Trailforks · Orland Park
+    </a>
+    <a class="ext-link" href="https://www.alltrails.com/us/illinois/orland-park" target="_blank">
+      <span class="licon">🥾</span> AllTrails · Orland Park
+    </a>
+    <a class="ext-link" href="https://store.cambr.org/collections/membership" target="_blank">
+      <span class="licon">🪪</span> Join CAMBr
+    </a>
+    <a class="ext-link" href="https://www.orlandpark.org/departments/recreation-parks/parks/find-a-bike-and-walking-path" target="_blank">
+      <span class="licon">🏛</span> Orland Park trail map
+    </a>
+  </div>
+
+  <!-- Trail etiquette -->
+  <div class="section-label">trail rules of thumb</div>
+  <div class="tips-box">
+    <p>
+      <strong>Wet trails:</strong> If your tire leaves an imprint, turn around — wet singletrack takes days to recover.<br>
+      <strong>Palos is two-way:</strong> Yield to uphill riders. Always expect oncoming traffic on blind corners.<br>
+      <strong>Spring closures:</strong> Some parking lots are seasonally closed — check before you drive over.<br>
+      <strong>Gear up:</strong> Always wear a helmet. Skip the earbuds on trail so you can hear what's coming.<br>
+      <strong>Frozen = OK:</strong> Frozen solid trails ride fine. Soft or slushy = stay home.
+    </p>
+  </div>
+
+  <!-- Trailbot Banner -->
+  <div class="section-label">get real-time conditions</div>
+  <a class="trailbot" href="https://trailbot.com/trails/cambr/" target="_blank">
+    <div class="tb-icon-wrap">📲</div>
+    <div class="tb-body">
+      <strong>Trailbot App — free, no ads</strong>
+      <p>CAMBr's official trail conditions app. See open/closed status, recent volunteer updates, weather, and trail descriptions for all CAMBr systems. iOS &amp; Android at trailbot.com.</p>
+    </div>
+  </a>
+
+  <!-- Footer -->
+  <div class="footer">
+    <span>Palos MTB · Orland Park IL</span>
+    <span>Weather via open-meteo.com · Trails by CAMBr volunteers</span>
+    <span id="footer-updated">—</span>
+  </div>
+
+</div>
+
+<script>
+  // ---- Clock ----
+  function tick() {
+    const now = new Date();
+    const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    document.getElementById('clock').textContent =
+      now.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'});
+    document.getElementById('dateline').textContent =
+      days[now.getDay()] + ', ' + months[now.getMonth()] + ' ' + now.getDate();
+    document.getElementById('footer-updated').textContent =
+      'Last loaded ' + now.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'});
+  }
+  tick();
+  setInterval(tick, 10000);
+
+  // ---- Weather via Open-Meteo (free, no key needed) ----
+  const LAT = 41.628;
+  const LON = -87.868;
+
+  function renderSun(daily) {
+    const rise = new Date(daily.sunrise[0]);
+    const set  = new Date(daily.sunset[0]);
+    const diffMs = set - rise;
+    const hrs = Math.floor(diffMs / 3600000);
+    const mins = Math.floor((diffMs % 3600000) / 60000);
+    const fmt = t => t.toLocaleTimeString("en-US", {hour:"numeric", minute:"2-digit"});
+    document.getElementById("sunrise-time").textContent = fmt(rise);
+    document.getElementById("sunset-time").textContent  = fmt(set);
+    document.getElementById("daylight-hrs").textContent = hrs + "h " + mins + "m";
+  }
+
+  async function fetchWeather() {
+    try {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&daily=temperature_2m_max,precipitation_probability_max,weathercode,sunrise,sunset&temperature_unit=fahrenheit&timezone=America%2FChicago&forecast_days=5`;
+      const resp = await fetch(url);
+      const data = await resp.json();
+      renderWeather(data.daily);
+      renderSun(data.daily);
+      updateVerdict(data.daily);
+    } catch(e) {
+      document.getElementById('weather-row').innerHTML =
+        '<div style="color:var(--text3);font-size:12px;grid-column:1/-1;padding:1rem 0;">Weather unavailable — check Trailbot app for conditions.</div>';
+      setVerdict(50, 'Check Trailbot for conditions', 'Could not load weather. Visit trailbot.com for current trail status.');
+    }
+  }
+
+  const WMO_ICON = {
+    0:'☀️', 1:'🌤', 2:'⛅', 3:'☁️',
+    45:'🌫', 48:'🌫',
+    51:'🌦', 53:'🌦', 55:'🌧',
+    61:'🌧', 63:'🌧', 65:'🌧',
+    71:'❄️', 73:'❄️', 75:'❄️', 77:'🌨',
+    80:'🌦', 81:'🌧', 82:'⛈',
+    85:'🌨', 86:'🌨',
+    95:'⛈', 96:'⛈', 99:'⛈'
+  };
+
+  function wmoIcon(code) { return WMO_ICON[code] || '🌡'; }
+
+  const DAYS_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+  function renderWeather(daily) {
+    const todayIdx = new Date().getDay();
+    const row = document.getElementById('weather-row');
+    row.innerHTML = '';
+    for (let i = 0; i < 5; i++) {
+      const date = new Date(daily.time[i] + 'T12:00:00');
+      const name = i === 0 ? 'Today' : DAYS_SHORT[date.getDay()];
+      const temp = Math.round(daily.temperature_2m_max[i]);
+      const rain = daily.precipitation_probability_max[i];
+      const icon = wmoIcon(daily.weathercode[i]);
+      const rainClass = rain >= 60 ? 'hi' : rain >= 30 ? 'med' : 'lo';
+      row.innerHTML += `
+        <div class="w-day ${i===0?'today':''}">
+          <div class="w-day-name">${name}</div>
+          <div class="w-icon">${icon}</div>
+          <div class="w-temp">${temp}°</div>
+          <div class="w-rain ${rainClass}">${rain}% precip</div>
+        </div>`;
+    }
+  }
+
+  function updateVerdict(daily) {
+    const rain0 = daily.precipitation_probability_max[0];
+    const code0 = daily.weathercode[0];
+    const temp0 = Math.round(daily.temperature_2m_max[0]);
+
+    // Score logic: penalize rain heavily, reward dry and mild
+    let score = 100;
+    if (rain0 >= 80) score -= 55;
+    else if (rain0 >= 50) score -= 35;
+    else if (rain0 >= 30) score -= 20;
+    else if (rain0 >= 15) score -= 10;
+    if (temp0 < 35) score -= 15;
+    if (temp0 < 25) score -= 10;
+    if ([95,96,99,65,55,82].includes(code0)) score -= 15;
+    score = Math.max(5, Math.min(100, score));
+
+    let heading, note, color, pillClass, pillText;
+
+    if (score >= 80) {
+      heading = 'Looking like a great day to ride';
+      note = `${temp0}° and only ${rain0}% chance of rain — ideal conditions for Palos. Trails should be in good shape. Always confirm on Trailbot before heading out.`;
+      color = '#6dbe87';
+      pillClass = 'pill-good';
+      pillText = '✓ Likely rideable — confirm on Trailbot';
+    } else if (score >= 55) {
+      heading = 'Probably rideable — check first';
+      note = `${temp0}° with ${rain0}% rain chance. Conditions are acceptable but may be soft depending on recent weather. Verify on Trailbot before driving over.`;
+      color = '#b5d45a';
+      pillClass = 'pill-warn';
+      pillText = '~ Check Trailbot before you go';
+    } else if (score >= 35) {
+      heading = 'Marginal — maybe wait it out';
+      note = `${rain0}% rain chance today with ${temp0}° high. Trails may be wet or muddy. Consider riding tomorrow if conditions improve.`;
+      color = '#e8b84b';
+      pillClass = 'pill-warn';
+      pillText = '⚠ Conditions may be soft or muddy';
+    } else {
+      heading = 'Probably not a ride day';
+      note = `Heavy rain or poor conditions expected (${rain0}% precip, ${temp0}°). Check the 5-day forecast for a better window — or check Trailbot in case trails are frozen solid.`;
+      color = '#e06b5a';
+      pillClass = 'pill-warn';
+      pillText = '✕ Conditions look unfavorable';
+    }
+
+    setVerdict(score, heading, note, color, pillClass, pillText);
+  }
+
+  function setVerdict(score, heading, note, color='#b5d45a', pillClass='pill-warn', pillText='Check Trailbot') {
+    document.getElementById('score-num').textContent = score + '%';
+    document.getElementById('score-num').style.color = color;
+    const offset = 201 - (201 * score / 100);
+    const ring = document.getElementById('score-ring');
+    ring.style.strokeDashoffset = offset;
+    ring.style.stroke = color;
+    document.getElementById('verdict-heading').textContent = heading;
+    document.getElementById('verdict-note').textContent = note;
+    const pill = document.getElementById('condition-pill');
+    pill.className = 'pill ' + pillClass;
+    pill.textContent = pillText;
+  }
+
+  fetchWeather();
+</script>
+</body>
+</html>
